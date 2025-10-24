@@ -1,0 +1,544 @@
+/*********************************************************************************
+**
+**     Include.: RE0501.i1
+**
+**     Objetivo: Define campos, temp-tables do relat¢rio de documentos
+**               e temp-tables da grade CONTABIL/FASB/CMCAC
+**
+*******************************************************************************/
+define temp-table tt-param no-undo
+    field destino       as integer
+    field arquivo       as char format "x(30)"
+    field usuario       as char format "x(12)"
+    field data-exec     as date
+    field hora-exec     as integer 
+    field classifica    as integer
+    field c-serie-ini   as char
+    field c-serie-fim   as char
+    field c-docto-ini   as char
+    field c-docto-fim   as char
+    field c-opera-ini   as char
+    field c-opera-fim   as char
+    field i-emite-ini   as integer format "999999999"
+    field i-emite-fim   as integer format "999999999"
+    field c-est-ini     as char
+    field c-est-fim     as char
+    field da-trans-ini  as date format "99/99/9999"
+    field da-trans-fim  as date format "99/99/9999"
+    field da-atual-ini  as date format "99/99/9999"
+    field da-atual-fim  as date format "99/99/9999"
+    field c-usuario-ini as char format "x(12)"
+    field c-usuario-fim as char format "x(12)"    
+    field da-emis-ini   as date format "99/99/9999"
+    field da-emis-fim   as date format "99/99/9999"
+    field i-tipo-ini    as integer
+    field i-tipo-fim    as integer
+    field i-parametro   as integer
+    field l-narrativa   as logical
+    field l-mensagem    as logical
+    field l-grade       as logical
+    field l-fasb        as logical
+    field l-cmcac       as logical
+    field l-deta        as logical
+    field l-docto-imp   as logical
+    field l-extr-forn   as logical
+    field l-comp        as logical
+    field i-custo       as integer
+    field i-mo-fasb     as integer
+    field i-mo-cmcac    as integer
+    field c-custo       as char
+    field c-param       as char
+    field c-classe      as char
+    field c-destino     as char
+    field l-param       as logical.
+
+DEFINE TEMP-TABLE tt-digita NO-UNDO
+    FIELD i-seq        AS   INT
+    FIELD tipo-digita  AS   INT
+    FIELD serie-docto  LIKE docum-est.serie-docto
+    FIELD nro-docto    LIKE docum-est.nro-docto
+    FIELD cod-emitente LIKE docum-est.cod-emitente
+    FIELD nat-operacao LIKE docum-est.nat-operacao
+    FIELD cod-estabel  LIKE estabelec.cod-estabel
+    FIELD nome         LIKE estabelec.nome
+    INDEX ser-numero IS PRIMARY
+          i-seq
+          serie-docto
+          nro-docto ASCENDING.
+
+def temp-table tt-raw-digita NO-UNDO
+    field raw-digita as raw.
+
+def temp-table tt-conta no-undo
+    field ct-codigo      like movto-estoq.ct-codigo
+    field sc-codigo      like movto-estoq.sc-codigo
+    field it-codigo      like movto-estoq.it-codigo
+    field de-debito      as decimal
+    field de-credito     as decimal
+    field dt-trans       like movto-estoq.dt-trans
+    &if "{&bf_mat_versao_ems}" >= "2.062" &then
+    field c-uneg         as char format "x(4)"
+    &endif
+    INDEX conta is primary ct-codigo sc-codigo it-codigo ascending.
+
+def temp-table tt-rateio no-undo
+    field icm-fonte like docum-est.icm-fonte
+    field rowid-it  as rowid.
+
+def temp-table tt_log_erro no-undo
+    field ttv_num_cod_erro  as integer format ">>>>,>>9" label "N£mero" column-label "N£mero"
+    field ttv_des_msg_ajuda as character format "x(40)" label "Mensagem Ajuda" column-label "Mensagem Ajuda"
+    field ttv_des_msg_erro  as character format "x(60)" label "Mensagem Erro" column-label "Inconsistˆncia"
+    .
+DEFINE TEMP-TABLE tt-rat-ordem NO-UNDO LIKE rat-ordem  
+        FIELD it-codigo LIKE ITEM.it-codigo.
+        
+def buffer b-ordem for ordem-compra.
+
+{include/tt-edit.i}
+DEFINE VARIABLE c-lb-tit-fifo   AS CHARACTER  NO-UNDO.
+DEFINE VARIABLE c-lb-tit-mat    AS CHARACTER  format "x(28)" NO-UNDO.
+DEFINE VARIABLE c-lb-desc-uneg  AS CHARACTER  NO-UNDO.
+DEFINE VARIABLE c-lb-perc-uneg  AS CHARACTER  NO-UNDO.
+DEFINE VARIABLE c-lb-impr-uneg  AS CHARACTER  format "x(33)" NO-UNDO.
+def var l-mostra-tit        as logical no-undo.
+
+def var de-quantidade       like item-doc-est.quantidade   no-undo.
+def var de-preco-unit       as decimal no-undo format ">>>>>,>>>,>>9.9999".
+def var de-pre-unit-for     as decimal no-undo format ">>>>>,>>>,>>9.9999".
+def var de-valor            like dupli-apagar.vl-a-pagar  extent 12  init 0 decimals 2 no-undo.
+def var de-valor-mat-m      like item-doc-est.preco-total extent 0   no-undo.
+def var de-preco-it         like item-doc-est.preco-total extent 0   no-undo.
+def var de-deb-aux          like tt-conta.de-debito                  no-undo.
+def var de-cred-aux         like tt-conta.de-credito                 no-undo.
+def var de-deb-ant          like tt-conta.de-debito                  no-undo.
+def var de-cred-ant         like tt-conta.de-credito                 no-undo.
+def var i-cond              like cond-pagto.cod-cond-pag  extent 6   no-undo.
+def var c-formato-conta     as char no-undo.
+def var c-formato-ccusto    as char no-undo.
+def var de-valor-pagar      like dupli-apagar.vl-a-pagar   no-undo.
+def var de-icm-fonte        like docum-est.icm-fonte       no-undo.
+def var i-pedido            like pedido-compr.num-pedido   no-undo.
+def var c-natureza          like dupli-apagar.nat-operacao no-undo.
+def var c-nat               like dupli-apagar.nat-operacao no-undo.
+def var c-item              like item.it-codigo   no-undo.
+def var da-data             as date format "99/99/9999" extent 12 init ? no-undo.
+def var da-partida          as date format "99/99/9999" no-undo.
+def var de-valor-total      as decimal decimals 2       no-undo.
+def var de-maior-rateio     as decimal                  no-undo.
+def var c-conta             as char format "x(20)"      no-undo.
+def var c-titulo-conta      as char format "x(40)"  label "T¡tulo Conta"    no-undo.
+def var c-ccusto            as char format "x(20)"      no-undo.
+def var c-titulo-ccusto     as char format "x(40)"  label "T¡tulo Centro Custo"    no-undo.
+def var c-tit-ccusto-resum  as char format "x(40)"  label "T¡tulo C. Custo" no-undo.
+def var c-cod-trib-pis      as char format "x(1)"              no-undo.
+def var de-aliq-pis         as dec  format ">>9.9999"          no-undo.
+def var de-base-calc-pis    as dec  format ">>,>>>,>>>,>>9.99" no-undo.
+def var de-val-pis          as dec  format ">>,>>>,>>>,>>9.99" no-undo.
+def var de-valor-pis        as dec  format ">>,>>9.99"  label "Valor PIS" no-undo.
+def var c-cod-trib-cofins   as char format "x(1)"              no-undo.
+def var de-aliq-cofins      as dec  format ">>9.9999"          no-undo.
+def var de-base-calc-cofins as dec  format ">>,>>>,>>>,>>9.99" no-undo.
+def var de-val-cofins       as dec  format ">>,>>>,>>>,>>9.99" no-undo.
+def var de-valor-cofins     as dec  format ">>,>>9.99"  label "Valor COFINS" no-undo.
+def var c-conta2            as char format "x(20)"      no-undo.
+def var c-ccusto2           as char format "x(20)"      no-undo.
+def var c-vencto            as char format "x(17)"      no-undo.
+def var c-esp               as char format "x(5)"       no-undo.
+def var c-pend              as char format "x(10)"      no-undo.
+def var i-esp               as integer format "99"      no-undo.
+def var i-dias-atraso       as integer format "->>>>9"  no-undo.
+def var i-cond-pagto        as integer no-undo.
+def var i-cont              as integer no-undo.
+def var i-ind               as integer no-undo.
+def var i-grade             as integer no-undo.
+def var i-num-parc          as integer no-undo.
+def var l-inc-ipi           as logical no-undo.
+def var l-mostra            as logical no-undo.
+def var r-maior             as rowid   no-undo.
+def var h-acomp             as handle  no-undo.
+def var c-cgc               as char    format "x(19)" no-undo.
+def var c-descricao         as char    no-undo.
+def var c-trib-icm          as char    format "x(1)" no-undo.
+def var c-trib-ipi          as char    format "x(1)" no-undo.
+def var c-trib-iss          as char    format "x(1)" no-undo.
+def var c-descricao-desp    as char    format "x(40)" no-undo. 
+def var c-nome-transp       as char    format "x(12)" no-undo. 
+def var c-modalidade        as char    format "x(06)" no-undo.
+def var c-des-modalidade    as char    format "x(100)" no-undo.
+def var d-pis               as dec  format ">>,>>>,>>>,>>9.99" no-undo.
+def var d-cofins            as dec  format ">>,>>>,>>>,>>9.99" no-undo. 
+def var c-placa1            as char    format "x(7)"  no-undo. 
+def var c-placa2            as char    format "x(7)"  no-undo. 
+def var c-placa3            as char    format "x(7)"  no-undo. 
+def var c-uf1               as char    format "x(2)"  no-undo. 
+def var c-uf2               as char    format "x(2)"  no-undo. 
+def var c-uf3               as char    format "x(2)"  no-undo. 
+def var c-uf-origem         as char    format "x(2)"  no-undo. 
+def var c-reinf             as char    format "x(3)"  no-undo.
+DEF VAR c-it-serv           AS CHAR    FORMAT "x(16)" NO-UNDO.
+DEF VAR desc-it-serv        AS CHAR    FORMAT "x(16)" NO-UNDO.
+DEF VAR c-cst               AS CHAR    FORMAT "x(3)"  NO-UNDO.
+
+/* FCP */ 
+DEF VAR de-tot-vl-fcp    AS DECIMAL NO-UNDO.
+DEF VAR de-tot-bs-fcp    AS DECIMAL NO-UNDO.
+DEF VAR de-tot-vl-fcp-st AS DECIMAL NO-UNDO.
+DEF VAR de-tot-bs-fcp-st AS DECIMAL NO-UNDO.
+DEF VAR de-base-fcp      AS DECIMAL NO-UNDO. 
+DEF VAR de-aliq-fcp      AS DECIMAL NO-UNDO.
+DEF VAR de-valor-fcp     AS DECIMAL NO-UNDO.
+DEF VAR de-base-fcp-st   AS DECIMAL NO-UNDO.
+DEF VAR de-aliq-fcp-st   AS DECIMAL NO-UNDO.
+DEF VAR de-valor-fcp-st  AS DECIMAL NO-UNDO.
+
+DEFINE BUFFER b-item FOR ITEM. 
+
+/* Inicio */
+define variable c-idi-sit-nf-eletro          as character format "X(50)" no-undo.
+define variable i-fin-nfe                    as integer   format ">" no-undo. 
+define variable c-fin-nfe                    as character format "X(30)" no-undo.
+define variable c-cod-chave-acesso-nf-eletro as character format "X(60)" no-undo.
+DEFINE VARIABLE i-tipo-cte                   AS INTEGER   FORMAT "99"    NO-UNDO.
+DEFINE VARIABLE c-tipo-cte                   AS CHARACTER FORMAT "x(60)" NO-UNDO.
+DEFINE VARIABLE c-aviso-recolhimento         AS CHARACTER FORMAT "x(10)" NO-UNDO.
+DEFINE VARIABLE c-situacao-aviso             AS CHARACTER FORMAT "x(12)" NO-UNDO.
+/* Fim */
+
+def var l-memorando-exportacao as logical no-undo. 
+
+def var h-im9014       as handle no-undo.
+def var h-im9014a      as handle no-undo.
+def var h_api_cta_ctbl as handle no-undo.
+def var h_api_ccusto   as handle no-undo.
+
+def var c-data     as character extent 9 NO-UNDO.
+{utp/ut-liter.i Dias_da_Data * r}
+assign c-data[1] = trim(return-value).
+{utp/ut-liter.i ·_Vista * r}
+assign c-data[2] = trim(return-value).
+{utp/ut-liter.i Antecipado * r}
+assign c-data[3] = trim(return-value).
+{utp/ut-liter.i Contra_Entrega * r}
+assign c-data[4] = trim(return-value).
+{utp/ut-liter.i Fora_Dezena * r}
+assign c-data[5] = trim(return-value).
+{utp/ut-liter.i Fora_Quinzena * r}
+assign c-data[6] = trim(return-value).
+{utp/ut-liter.i Fora_Mˆs * r}
+assign c-data[7] = trim(return-value).
+{utp/ut-liter.i Fora_Semana * r}
+assign c-data[8] = trim(return-value).
+{utp/ut-liter.i Apresenta‡Æo * r}
+assign c-data[9] = trim(return-value).
+
+def var c-observacao as character extent 4 no-undo.
+{utp/ut-liter.i Nota_de_Ind£stria * r}
+assign c-observacao[1] = trim(return-value).
+{utp/ut-liter.i Nota_de_Com‚rcio * r}
+assign c-observacao[2] = trim(return-value).
+{utp/ut-liter.i Nota_de_Devolu‡Æo_de_Cliente * r}
+assign c-observacao[3] = trim(return-value).
+{utp/ut-liter.i Nota_de_Servi‡os * r}
+assign c-observacao[4] = trim(return-value).
+
+def var c-transporte as character format "x(16)" extent 8 no-undo.
+{utp/ut-liter.i Rodovi rio * r}
+assign c-transporte[1] = trim(return-value).
+{utp/ut-liter.i Aerovi rio * r}
+assign c-transporte[2] = trim(return-value).
+{utp/ut-liter.i Mar¡timo * r}
+assign c-transporte[3] = trim(return-value).
+{utp/ut-liter.i Ferrovi rio * r}
+assign c-transporte[4] = trim(return-value).
+{utp/ut-liter.i Rodoferrovi rio * r}
+assign c-transporte[5] = trim(return-value).
+{utp/ut-liter.i Rodofluvial * r}
+assign c-transporte[6] = trim(return-value).
+{utp/ut-liter.i Rodoaerovi rio * r}
+assign c-transporte[7] = trim(return-value).
+{utp/ut-liter.i Outros * r}
+assign c-transporte[8] = trim(return-value).
+
+/* Define variaveis p/ tradu‡Æo */
+def var c-lb-titulo    as char no-undo extent 2. 
+def var c-lb-mensa     as char no-undo extent 2.
+def var c-lb-icms      as char no-undo extent 2.
+def var c-lb-ipi       as char no-undo extent 2.
+def var c-lb-iss       as char no-undo extent 2.
+def var c-lb-seq       as char no-undo.
+def var c-lb-item      as char no-undo.
+def var c-lb-descr     as char no-undo.
+def var c-lb-un        as char no-undo.
+def var c-lb-oc        as char no-undo.
+def var c-lb-op        as char no-undo.
+def var c-lb-ped       as char no-undo.
+def var c-lb-pa        as char no-undo.
+def var c-lb-sit       as char no-undo.
+def var c-lb-ficha     as char no-undo.
+def var c-lb-refer     as char no-undo.
+def var c-lb-entr      as char no-undo.
+def var c-lb-atr       as char no-undo.
+def var c-lb-qtde      as char no-undo.
+def var c-lb-valor     as char no-undo.
+def var c-lb-preco     as char no-undo.
+def var c-lb-conta     as char no-undo.
+def var c-lb-ccusto    as char no-undo.
+def var c-lb-classe    as char no-undo.
+def var c-lb-n-comp    as char no-undo.
+def var c-lb-s-comp    as char no-undo.
+def var c-lb-natur     as char no-undo.
+&if "{&bf_mat_versao_ems}" >= "2.062" &then
+def var c-lb-uneg      as char no-undo.
+def var c-lb-qtde-cont as char no-undo.
+&endif
+def var c-lb-nat-of    as char no-undo.
+def var c-lb-cst       as char no-undo.
+def var c-lb-cod-trib-pis     as char no-undo.
+def var c-lb-aliq-pis         as char no-undo.
+def var c-lb-base-calc-pis    as char no-undo.
+def var c-lb-val-pis          as char no-undo.
+def var c-lb-valor-pis        as char no-undo.
+def var c-lb-cod-trib-cofins  as char no-undo.
+def var c-lb-aliq-cofins      as char no-undo.
+def var c-lb-base-calc-cofins as char no-undo.
+def var c-lb-val-cofins       as char no-undo.
+def var c-lb-valor-cofins     as char no-undo.
+&IF DEFINED (bf_man_per_ppm) &THEN 
+        def var c-lb-per-ppm  as char no-undo.
+&ENDIF        
+def var c-tit-nota-inf as char no-undo.
+def var c-tit-grade    as char no-undo.
+def var c-tit-fasb     as char no-undo.
+def var c-tit-cmcac    as char no-undo.
+def var c-tit-msgs     as char no-undo.
+def var c-tit-aca      as char no-undo.
+def var c-tit-oc       as char no-undo.
+def var c-tit-desp     as char no-undo.
+def var c-tit-rat-lote as char no-undo.
+def var c-tit-duplic   as char no-undo.
+def var c-lb-tit-rxp   as char no-undo.           
+def var c-tit-imp      as char no-undo.
+def var c-tit-cpg      as char no-undo.
+def var c-header       as char no-undo.
+def var c-lb-estab     as char no-undo.
+def var c-lb-grupo     as char no-undo.
+def var c-lb-depos     as char no-undo.
+def var c-lb-obs       as char no-undo.
+def var i-seq          as int  no-undo.
+def var c-lb-despesa   as char no-undo.
+def var c-lb-observa   as char format "x(10)" no-undo.
+DEF VAR c-lb-tit-itserv AS CHAR NO-UNDO.
+
+def var c-lb-emit-extra    as char no-undo.
+def var c-lb-cnpj          as char no-undo.
+def var c-lb-contato       as char no-undo.
+def var c-lb-endereco      as char no-undo.
+def var c-lb-bairro        as char no-undo.
+def var c-lb-cidade        as char no-undo.
+def var c-lb-estado        as char no-undo.
+def var c-lb-telefone      as char no-undo.
+def var c-lb-e-mail        as char no-undo.
+def var c-lb-end-completo  as char no-undo.
+def var i-cont-linha       as int  no-undo.
+def var c-format-cgc       as char no-undo.
+def var c-format-cep       as char no-undo.
+def var c-lb-cep           as char no-undo.
+
+def var c-lb-tit-conta     as char no-undo.
+def var c-lb-debito        as char no-undo.
+def var c-lb-credito       as char no-undo.
+def var c-lb-tit-ccusto    as char no-undo.
+
+/* FCP */
+def var c-lb-base-fcp     as char no-undo.
+def var c-lb-aliq-fcp     as char no-undo.
+def var c-lb-valor-fcp    as char no-undo.
+def var c-lb-base-fcp-st  as char no-undo.
+def var c-lb-aliq-fcp-st  as char no-undo.
+def var c-lb-valor-fcp-st as char no-undo.
+
+{utp/ut-liter.i CEP * R}
+assign c-lb-cep = trim(return-value).
+{utp/ut-liter.i Fornec_Extra * r}
+assign c-lb-emit-extra = trim(return-value).
+{utp/ut-liter.i CNPJ * r}
+assign c-lb-cnpj = trim(return-value).
+{utp/ut-liter.i Contato * r}
+assign c-lb-contato = trim(return-value).
+{utp/ut-liter.i Endere‡o * R}
+assign c-lb-endereco = trim(return-value).
+{utp/ut-liter.i Bairro * r}
+assign c-lb-bairro = trim(return-value).
+{utp/ut-liter.i Cidade * r}
+assign c-lb-cidade = trim(return-value).
+{utp/ut-liter.i Estado * r}
+assign c-lb-estado = trim(return-value).
+{utp/ut-liter.i Telefone * r}
+assign c-lb-telefone = trim(return-value).
+{utp/ut-liter.i E-mail * r}
+assign c-lb-e-mail = trim(return-value).
+{utp/ut-liter.i End_Completo * r}
+assign c-lb-end-completo = trim(return-value).
+{utp/ut-liter.i GRADE_CONTµBIL * r}
+assign c-tit-grade = "*-----  " + trim(return-value) + "  -----*".
+{utp/ut-liter.i GRADE_FASB * r}
+assign c-tit-fasb  = "*-----  " + trim(return-value) + "  -----*".
+{utp/ut-liter.i GRADE_CMCAC * r}
+assign c-tit-cmcac = "*-----  " + trim(return-value) + "  -----*".
+{utp/ut-liter.i NOTAS_FISCAIS_INFORMADAS_PARA_RATEIO * r}
+assign c-tit-nota-inf = " *" + fill("-",40) + " "
+                      + trim(return-value)  + " " + fill("-",50) + "* ".
+{utp/ut-liter.i MENSAGENS_DE_ERRO * r}
+assign c-tit-msgs = "*---- " + trim(return-value) + " ----*".
+{utp/ut-liter.i PRODUTO_ACABADO * r}
+assign c-tit-aca = "*----  " + trim(return-value) + "  ----*".
+{utp/ut-liter.i ORDEM_DE_COMPRA * r}
+assign c-tit-oc = "*----  " + trim(return-value) + "  ----*".
+{utp/ut-liter.i DESPESAS_ACESSàRIAS * r}
+assign c-tit-desp = "*---- " + trim(return-value) + " ----*".
+{utp/ut-liter.i ESTOQUE * r}
+assign c-tit-rat-lote = "*----- " + trim(return-value) + " -----*".
+{utp/ut-liter.i DUPLICATAS * R}
+assign c-tit-duplic = fill(" ",53)       + "*---------- "
+                    + trim(return-value) + " ----------*".
+{utp/ut-liter.i Informado * r}
+assign c-header = fill(" ",23)       + "*----------- "
+                + trim(return-value) + " -----------*".
+{utp/ut-liter.i Previsto_na_Condi‡Æo_de_Pagamento * r}
+assign c-header = c-header
+                + fill(" ",25)       + "*---- "
+                + trim(return-value) + " ----*".
+{utp/ut-liter.i Impostos_da_Duplicata * R}
+assign c-tit-imp = "*----- " + trim(return-value) + " -----*".
+{utp/ut-liter.i CONDI€ÇO_DE_PAGAMENTO * r}
+assign c-tit-cpg = trim(return-value).
+
+{utp/ut-liter.i ICMS * r}
+assign c-lb-icms[1] = trim(return-value)
+       c-lb-icms[2] = trim(return-value).
+{utp/ut-liter.i IPI * r}
+assign c-lb-ipi[1] = trim(return-value)
+       c-lb-ipi[2] = trim(return-value).
+{utp/ut-liter.i ISS * r}
+assign c-lb-iss[1] = trim(return-value)
+       c-lb-iss[2] = trim(return-value).
+{utp/ut-liter.i Estabelecimento * r}
+assign c-lb-estab = trim(return-value).
+{utp/ut-liter.i Grupo * r}
+assign c-lb-grupo = trim(return-value).
+{utp/ut-liter.i Dep¢sito * r}
+assign c-lb-depos = trim(return-value).
+{utp/ut-liter.i Seq * r}
+assign c-lb-seq = trim(return-value).
+{utp/ut-liter.i Item * r}
+assign c-lb-item = trim(return-value).
+{utp/ut-liter.i Descricao * r}
+assign c-lb-descr = trim(return-value).
+{utp/ut-liter.i Un * r}
+assign c-lb-un = trim(return-value).
+
+{utp/ut-liter.i Fifo_Medi‡Æo * r}
+assign c-lb-tit-fifo = " *--- " + trim(return-value)+ " ---*".
+{utp/ut-liter.i OrdCompra * r}
+assign c-lb-oc = trim(return-value).
+{utp/ut-liter.i OrdProd * r}
+assign c-lb-op = trim(return-value).
+{utp/ut-liter.i Pedido * r}
+assign c-lb-ped = trim(return-value).
+{utp/ut-liter.i Pa * r}
+assign c-lb-pa = trim(return-value).
+{utp/ut-liter.i S * r}
+assign c-lb-sit = trim(return-value).
+{utp/ut-liter.i Ficha_CQ * r}
+assign c-lb-ficha = trim(return-value).
+{utp/ut-liter.i Referencia * r}
+assign c-lb-refer = trim(return-value).
+{utp/ut-liter.i Entrega * r}
+assign c-lb-entr = trim(return-value).
+{utp/ut-liter.i Atraso * r}
+assign c-lb-atr = trim(return-value).
+{utp/ut-liter.i Quantidade * r}
+assign c-lb-qtde = trim(return-value).
+{utp/ut-liter.i Valor_Material * r}
+assign c-lb-valor = trim(return-value).
+{utp/ut-liter.i Pre‡o_Total * r}
+assign c-lb-preco = trim(return-value).
+{utp/ut-liter.i Conta_Cont bil * r}
+assign c-lb-conta = trim(return-value).
+{utp/ut-liter.i Centro_Custo * r}
+assign c-lb-ccusto = trim(return-value).
+{utp/ut-liter.i Classifica‡Æo * r}
+assign c-lb-classe = trim(return-value).
+{utp/ut-liter.i N£mero_Comp * r}
+assign c-lb-n-comp = trim(return-value).
+{utp/ut-liter.i S‚rie_Comp * r}
+assign c-lb-s-comp = trim(return-value).
+{utp/ut-liter.i Nat.Comp * r}
+assign c-lb-natur = trim(return-value).
+&if "{&bf_mat_versao_ems}" >= "2.062" &then
+{utp/ut-liter.i UNeg * r}
+assign c-lb-uneg = trim(return-value).
+{utp/ut-liter.i Quantidade_Contada * r}
+assign c-lb-qtde-cont = trim(return-value).
+&endif                                 
+{utp/ut-liter.i "Nat. Fiscal" * r}
+assign c-lb-nat-of = trim(return-value).
+{utp/ut-liter.i "CST" * r}
+assign c-lb-cst = trim(return-value).
+{utp/ut-liter.i Observa‡Æo * r}
+assign c-lb-obs = trim(return-value).
+{utp/ut-liter.i "Despesa" * r}
+assign c-lb-despesa = trim(return-value).
+{utp/ut-liter.i "Observa‡Æo" * r}
+assign c-lb-observa = trim(return-value).
+{utp/ut-liter.i Pendente * r}
+assign c-pend = "- " + trim(return-value).
+{utp/ut-liter.i "PIS" * r}
+assign c-lb-cod-trib-pis = trim(return-value).
+{utp/ut-liter.i "% PIS" * r}
+assign c-lb-aliq-pis = trim(return-value).
+{utp/ut-liter.i "Base C lculo" * r}
+assign c-lb-base-calc-pis = trim(return-value).
+{utp/ut-liter.i "Valor PIS" * r}
+assign c-lb-val-pis = trim(return-value).
+{utp/ut-liter.i "COFINS" * r}
+assign c-lb-cod-trib-cofins = trim(return-value).
+{utp/ut-liter.i "% COFINS" * r}
+assign c-lb-aliq-cofins = trim(return-value).
+{utp/ut-liter.i "Base C lculo" * r}
+assign c-lb-base-calc-cofins = trim(return-value).
+{utp/ut-liter.i "Valor COFINS" * r}
+assign c-lb-val-cofins = trim(return-value).
+
+&IF DEFINED (bf_man_per_ppm) &THEN
+    {utp/ut-liter.i "%Concentra‡Æo/PPM" * r}
+    assign c-lb-per-ppm = trim(return-value).
+&ENDIF
+
+{utp/ut-liter.i ITEM_SERVI€O * r}
+assign c-lb-tit-itserv = " *" + fill("-", 47) + " " + trim(return-value) + " "  + fill("-", 61) + "* ".
+{utp/ut-liter.i T¡tulo_Conta *}
+ASSIGN c-lb-tit-conta = TRIM(RETURN-VALUE).
+{utp/ut-liter.i D‚bito *}
+ASSIGN c-lb-debito = TRIM(RETURN-VALUE).
+{utp/ut-liter.i Cr‚dito *}
+ASSIGN c-lb-credito = TRIM(RETURN-VALUE).
+{utp/ut-liter.i T¡tulo_Centro_Custo *}
+ASSIGN c-lb-tit-ccusto = TRIM(RETURN-VALUE).
+
+/* FCP */
+{utp/ut-liter.i Base_FCP_ICMS *}
+ASSIGN c-lb-base-fcp = TRIM(RETURN-VALUE).
+{utp/ut-liter.i %_FCP_ICMS *}
+ASSIGN c-lb-aliq-fcp = TRIM(RETURN-VALUE).
+{utp/ut-liter.i Valor_FCP_ICMS *}
+ASSIGN c-lb-valor-fcp = TRIM(RETURN-VALUE).
+{utp/ut-liter.i Base_FCP_ST *}
+ASSIGN c-lb-base-fcp-st = TRIM(RETURN-VALUE).
+{utp/ut-liter.i %_FCP_ST *}
+ASSIGN c-lb-aliq-fcp-st = TRIM(RETURN-VALUE).
+{utp/ut-liter.i Valor_FCP_ST *}
+ASSIGN c-lb-valor-fcp-st = TRIM(RETURN-VALUE).
+
+/* fim include  */

@@ -1,0 +1,87 @@
+{include/i_dbvers.i}
+/******************************************************************************
+** Include   : RE0523.i1 -  Definiá∆o dos parametros                         **
+** Programa  : RE0523a.p                                                     **
+** Parametros: i-tipo-oper - Retorno com o Tipo Operaá∆o                     **
+**             {1} - natur-oper.transf                                       **
+**             {2} - natur-oper.terceiros                                    **
+**             {3} - natur-oper.tp-oper-terc                                 **
+**             {4} - natur-oper.idi-tip-devol-consig                         **
+**             {5} - natur-oper.nota-rateio                                  **
+**             {6} - natur-oper.tipo-compra                                  **
+******************************************************************************/
+
+/*  DESCRIÄÂES DOS TIPOS DE OPERAÄÂES:
+    1 - Compra,             2 - Devoluá∆o,          3 - Transferància,
+    4 - Entrada Benef,      5 - Retorno Benef,      6 - Entrada Consig,
+    7 - Fatura Consig,      8 - Devoluá∆o Consig,   9 - Devoluá∆o Consig Simbol,
+   10 - Nota de Rateio,    11 - Material Agregado, 12 - Reajuste Preáo Consig */
+
+ASSIGN i-tipo-oper      = 1  /* Tipo de operacao default para natureza √© 1 - Compra*/
+       c-desc-tipo-oper = "Compra":U.
+
+IF {1} THEN DO: 
+    ASSIGN i-tipo-oper      = 3  /* Transferància */
+           c-desc-tipo-oper = "Transferància":U.
+END.
+ELSE DO:
+    /* O valor do tipo operacao deve sempre ser¬† o valor do campo             **
+    ** tp-oper-terc + 3, a n√Üo ser que tp-oper-terc seja maior que 5          **
+    ** (Drawback n√Üo s√Üo utilizados):                                        **
+    ** Segue tabela:
+    **   _______________________________________________________________________
+    **  |Valor de tp-oper-terc |Valor  de tipo-nota |     Tipo da nota          |
+        |=======================================================================|
+        |          1           |          4         | Entrada Beneficiamento    |
+        |          2           |          5         | Retorno Beneficiamento    |
+        |          3           |          6         | Entrada Consignada        |
+        |          4           |          7         | Fatura Consignada         |
+        |          5           |          8   2     | Devolucao Consignada      |
+        |          5           |          9   1     | Devolucao Consignada Simb |
+        |          6            |         12        | Reajuste Preco            |
+        ----------------------------------------------------------------------  */
+
+    IF {2} AND {3} <= 6 THEN DO:
+        IF {3} = 5 AND {4} = 2 THEN DO: /*Devoluá∆o√de Consig*/
+            ASSIGN i-tipo-oper      = 8
+                   c-desc-tipo-oper = "Devoluá∆o√de Consig":U.
+        END.
+        ELSE IF {3} = 5 AND {4} = 1 THEN DO: /*Devoluá∆o√de Consig Simbol*/
+            ASSIGN i-tipo-oper      = 9
+                   c-desc-tipo-oper = "Devoluá∆o√de Consig Simbol":U.
+        END.
+        ELSE IF {3} = 6 THEN DO:
+            ASSIGN i-tipo-oper      = 12
+                   c-desc-tipo-oper = "Reajuste Preáo Consig":U.
+        END.
+        ELSE DO:
+            ASSIGN i-tipo-oper = {3} + 3.
+            IF i-tipo-oper = 4 THEN
+                ASSIGN c-desc-tipo-oper = "Entrada Benef":U.
+            ELSE
+                IF i-tipo-oper = 5 THEN
+                    ASSIGN c-desc-tipo-oper = "Retorno Benef":U.
+                ELSE
+                    IF i-tipo-oper = 6 THEN
+                        ASSIGN c-desc-tipo-oper = "Entrada Consig":U.
+                    ELSE /*7 - Fatura Consig*/
+                        ASSIGN c-desc-tipo-oper = "Fatura Consig":U.
+        END.
+    END.
+    ELSE DO:
+        IF {5} THEN DO:
+            ASSIGN i-tipo-oper      = 10 /* Nota de Rateio */
+                   c-desc-tipo-oper = "Nota de Rateio":U.
+        END.
+        ELSE DO:
+            IF {6} = 3 THEN DO: /* Verifica se o tipo de compra de Devolucao Cliente */
+                ASSIGN i-tipo-oper      = 2
+                       c-desc-tipo-oper = "Devoluá∆o":U.
+            END.
+            ELSE IF {6} = 4 THEN DO: /* Material Agregado */
+                ASSIGN i-tipo-oper      = 11
+                       c-desc-tipo-oper = "Material Agregado":U.
+            END.
+        END.
+    END.
+END.

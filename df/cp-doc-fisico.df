@@ -1,0 +1,240 @@
+ADD TABLE "cp-doc-fisico"
+  AREA "dados"
+  LABEL "Documentos Recebimento Fisico"
+  DESCRIPTION "Documentos Recebimento Fisico"
+  DUMP-NAME "cp-doc-fisico"
+
+ADD FIELD "cod-estabel" OF "cp-doc-fisico" AS character 
+  DESCRIPTION "C¢digo Estabelecimento"
+  FORMAT "x(05)"
+  INITIAL ""
+  LABEL "Cod Estabel"
+  POSITION 2
+  MAX-WIDTH 10
+  COLUMN-LABEL "Cod Estab"
+  HELP "C¢digo Estabelecimento"
+  ORDER 10
+  MANDATORY
+
+ADD FIELD "cod-emitente" OF "cp-doc-fisico" AS integer 
+  DESCRIPTION "C¢digo Emitente"
+  FORMAT ">,>>>,>>9"
+  INITIAL "0"
+  LABEL "Cod Emitente"
+  POSITION 3
+  MAX-WIDTH 4
+  COLUMN-LABEL "Cod Emit"
+  HELP "C¢digo Emitente"
+  ORDER 20
+  MANDATORY
+
+ADD FIELD "nome-abrev" OF "cp-doc-fisico" AS character 
+  DESCRIPTION "Nome Abreviado Fornecedor"
+  FORMAT "x(16)"
+  INITIAL ""
+  LABEL "Nome Abreviado"
+  POSITION 4
+  MAX-WIDTH 32
+  COLUMN-LABEL "Nome Abrev"
+  HELP "Nome Abreviado Fornecedor"
+  ORDER 30
+  MANDATORY
+
+ADD FIELD "nro-docto" OF "cp-doc-fisico" AS character 
+  DESCRIPTION "N£mero Documento"
+  FORMAT "x(16)"
+  INITIAL ""
+  LABEL "Nro Docto"
+  POSITION 5
+  MAX-WIDTH 32
+  COLUMN-LABEL "Nro Doc"
+  HELP "N£mero Documento"
+  ORDER 40
+  MANDATORY
+
+ADD FIELD "serie-docto" OF "cp-doc-fisico" AS character 
+  DESCRIPTION "S‚rie Documento"
+  FORMAT "x(10)"
+  INITIAL ""
+  LABEL "S‚rie"
+  POSITION 6
+  MAX-WIDTH 20
+  COLUMN-LABEL "S‚rie"
+  HELP "S‚rie Documento"
+  ORDER 50
+  MANDATORY
+
+ADD FIELD "dt-emissao" OF "cp-doc-fisico" AS date 
+  DESCRIPTION "Data EmissÆo Documento"
+  FORMAT "99/99/9999"
+  INITIAL ?
+  LABEL "Data EmissÆo"
+  POSITION 7
+  MAX-WIDTH 4
+  COLUMN-LABEL "Dt EmissÆo"
+  HELP "Data EmissÆo Documento"
+  ORDER 60
+
+ADD FIELD "tipo-nota" OF "cp-doc-fisico" AS integer 
+  FORMAT ">9"
+  INITIAL "0"
+  LABEL "Tipo Nota"
+  POSITION 8
+  MAX-WIDTH 4
+  COLUMN-LABEL "Tp Nota"
+  ORDER 70
+
+ADD FIELD "situacao" OF "cp-doc-fisico" AS integer 
+  DESCRIPTION "Situa‡Æo Documento"
+  FORMAT ">9"
+  INITIAL "0"
+  LABEL "Situa‡Æo"
+  POSITION 9
+  MAX-WIDTH 4
+  COLUMN-LABEL "Sit"
+  HELP "Situa‡Æo Documento"
+  ORDER 80
+
+ADD FIELD "status-atual" OF "cp-doc-fisico" AS character 
+  DESCRIPTION "Status Conferencia Documento"
+  FORMAT "x(20)"
+  INITIAL ""
+  LABEL "Status Conferencia"
+  POSITION 10
+  MAX-WIDTH 40
+  COLUMN-LABEL "Status Conf"
+  HELP "Status Conferencia Documento"
+  ORDER 90
+
+ADD FIELD "total-items" OF "cp-doc-fisico" AS integer 
+  DESCRIPTION "Tota Itens Documento"
+  FORMAT ">,>>>,>>9"
+  INITIAL "0"
+  LABEL "Total Itens"
+  POSITION 11
+  MAX-WIDTH 4
+  COLUMN-LABEL "Tot Itens"
+  HELP "Total Itens Documento"
+  ORDER 100
+
+ADD FIELD "char-1" OF "cp-doc-fisico" AS character 
+  FORMAT "x(100)"
+  INITIAL ""
+  POSITION 12
+  MAX-WIDTH 200
+  ORDER 110
+
+ADD FIELD "char-2" OF "cp-doc-fisico" AS character 
+  FORMAT "x(100)"
+  INITIAL ""
+  POSITION 13
+  MAX-WIDTH 200
+  ORDER 120
+
+ADD FIELD "log-1" OF "cp-doc-fisico" AS logical 
+  FORMAT "yes/no"
+  INITIAL "no"
+  POSITION 14
+  MAX-WIDTH 1
+  ORDER 130
+
+ADD FIELD "log-2" OF "cp-doc-fisico" AS logical 
+  FORMAT "yes/no"
+  INITIAL "no"
+  POSITION 15
+  MAX-WIDTH 1
+  ORDER 140
+
+ADD FIELD "int-1" OF "cp-doc-fisico" AS integer 
+  FORMAT "->,>>>,>>9"
+  INITIAL "0"
+  POSITION 16
+  MAX-WIDTH 4
+  ORDER 150
+
+ADD FIELD "int-2" OF "cp-doc-fisico" AS integer 
+  FORMAT "->,>>>,>>9"
+  INITIAL "0"
+  POSITION 17
+  MAX-WIDTH 4
+  ORDER 160
+
+ADD FIELD "dec-1" OF "cp-doc-fisico" AS decimal 
+  FORMAT "->>,>>9.99"
+  INITIAL "0"
+  POSITION 18
+  MAX-WIDTH 17
+  DECIMALS 2
+  ORDER 170
+
+ADD FIELD "dec-2" OF "cp-doc-fisico" AS decimal 
+  FORMAT "->>,>>9.99"
+  INITIAL "0"
+  POSITION 19
+  MAX-WIDTH 17
+  DECIMALS 2
+  ORDER 180
+
+ADD FIELD "date-1" OF "cp-doc-fisico" AS date 
+  FORMAT "99/99/99"
+  INITIAL ?
+  POSITION 20
+  MAX-WIDTH 4
+  ORDER 190
+
+ADD FIELD "date-2" OF "cp-doc-fisico" AS date 
+  FORMAT "99/99/9999"
+  INITIAL ?
+  POSITION 21
+  MAX-WIDTH 4
+  ORDER 200
+
+ADD FIELD "cod-chave-aces-nf-eletro" OF "cp-doc-fisico" AS character 
+  DESCRIPTION "C¢digo Chave Acesso Nota Fiscal Eletr“nica"
+  FORMAT "x(60)"
+  INITIAL ""
+  LABEL "Chave Nfe"
+  POSITION 22
+  MAX-WIDTH 120
+  COLUMN-LABEL "Chave Nfe"
+  HELP "C¢digo Chave Acesso Nota Fiscal Eletr“nica"
+  ORDER 210
+
+ADD FIELD "dt-transacao" OF "cp-doc-fisico" AS date 
+  DESCRIPTION "Data Transa‡Æo"
+  FORMAT "99/99/9999"
+  INITIAL ?
+  LABEL "Data Transa‡Æo"
+  POSITION 23
+  MAX-WIDTH 4
+  COLUMN-LABEL "Dt Trans"
+  HELP "Data Transa‡Æo"
+  ORDER 220
+
+ADD INDEX "documento" ON "cp-doc-fisico" 
+  AREA "index"
+  UNIQUE
+  PRIMARY
+  INDEX-FIELD "serie-docto" ASCENDING 
+  INDEX-FIELD "nro-docto" ASCENDING 
+  INDEX-FIELD "cod-emitente" ASCENDING 
+  INDEX-FIELD "cod-estabel" ASCENDING 
+
+ADD INDEX "idx-chave-nfe" ON "cp-doc-fisico" 
+  AREA "index"
+  UNIQUE
+  INDEX-FIELD "cod-chave-aces-nf-eletro" ASCENDING 
+
+ADD INDEX "idx-dt-emissao" ON "cp-doc-fisico" 
+  AREA "index"
+  INDEX-FIELD "dt-emissao" ASCENDING 
+
+ADD INDEX "idx-dt-trans" ON "cp-doc-fisico" 
+  AREA "index"
+  INDEX-FIELD "dt-transacao" ASCENDING 
+
+.
+PSC
+cpstream=ibm850
+.
+0000005160
